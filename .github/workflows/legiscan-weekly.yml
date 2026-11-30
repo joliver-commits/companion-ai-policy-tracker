@@ -1,0 +1,47 @@
+# Weekly LegiScan check. Opens (or refreshes) one pull request with
+# review/WEEKLY-REVIEW.md. Nothing reaches the live site until the PR is merged,
+# and the PR never touches data.js. See "Weekly legislation watch" in README.md.
+name: Weekly legislation watch
+
+on:
+  schedule:
+    - cron: '17 13 * * 1'   # Mondays 13:17 UTC (8:17 am Eastern in winter)
+  workflow_dispatch:         # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: legiscan-weekly
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Query LegiScan
+        id: watch
+        env:
+          LEGISCAN_API_KEY: ${{ secrets.LEGISCAN_API_KEY }}
+        run: node tools/legiscan-watch.mjs
+
+      - name: Open or update the review pull request
+        if: steps.watch.outputs.has_findings == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: legiscan/weekly-review
+          delete-branch: true
+          add-paths: |
+            review/WEEKLY-REVIEW.md
+            tools/legiscan-seen.json
+          commit-message: 'Weekly LegiScan review'
+          title: 'Weekly legislation review'
+          body-path: review/WEEKLY-REVIEW.md
+          labels: legislation-watch
