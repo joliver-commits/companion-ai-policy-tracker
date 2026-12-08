@@ -249,6 +249,25 @@ Corrections and additions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Watch the effective dates, not just the enactment dates.** A large share of the enacted state laws do not take effect until 1 January or 1 July 2027, so the compliance picture in 2027 will look very different from the statute book today.
 - **Prune as you go.** Check the `stalled` and `pending` rows each cycle; move anything that has died out of `data.js` and into the removal table.
 
+## Weekly legislation watch
+
+A GitHub Action (`.github/workflows/legiscan-weekly.yml`) runs every Monday. It queries the [LegiScan API](https://legiscan.com/legiscan) and opens one pull request titled *Weekly legislation review* containing `review/WEEKLY-REVIEW.md`. **It never edits `data.js`.** Keyword search can find a bill that mentions chatbots, but it cannot code a bill's term, test, narrowing device or reach. That coding is the reason this tracker exists, so a person still writes every record.
+
+The review has up to four sections:
+
+1. **Tracked records with new activity.** LegiScan shows an action dated after the record's `chron.latest`, or a passed, vetoed or failed status that the record does not show.
+2. **Pending records missing from the current session.** Expect this list to fill up when a session closes, and when a new Congress starts in January 2027. It is a pruning worklist.
+3. **New bills to review.** These are matches for the queries at the top of `tools/legiscan-watch.mjs` that are not tracked and have not come up in an earlier week. Bills whose titles mention companions, chatbots or conversational AI come first. The remaining matches sit in a collapsed list.
+4. **Bills reviewed earlier and left out, now advancing.** These bills passed a chamber or were enacted after you first set them aside.
+
+**How to handle the weekly PR.** Read it. Make any `data.js` edits on a separate branch. Then merge the review PR, which records the bills in section 3 as reviewed in `tools/legiscan-seen.json`. You can also close it without merging. Either way, next week's run replaces it with a fresh PR. If you close it, every bill in section 3 comes back next week. Sections 1 and 2 repeat each week until `data.js` reflects the change. If nothing is found, no PR is opened.
+
+**Setup (once).** First, get a free API key at [legiscan.com/legiscan](https://legiscan.com/legiscan). The free tier allows 30,000 queries a month, and a weekly run uses about 30 to 80. Second, in the repository, open *Settings → Secrets and variables → Actions → New repository secret*. Name the secret `LEGISCAN_API_KEY` and paste the key as its value. Third, open *Settings → Actions → General → Workflow permissions*, select *Read and write permissions*, and tick *Allow GitHub Actions to create and approve pull requests*. To run it right away, open the *Actions* tab, choose *Weekly legislation watch*, and click *Run workflow*.
+
+**Tuning.** Edit `QUERIES`, which uses LegiScan full-text syntax, and the `LIKELY` and `NEGATIVE` title patterns at the top of the script. The script matches tracked records to LegiScan by the bill numbers in `cite`. A record cited only by name, such as the People-First Chatbot Act, needs an entry in `tools/legiscan-map.json`, for example `{"us-people-first": ["US:H1234"]}`. The key format is the state code, a colon, the prefix and the number. `S` and `SB` are treated as the same prefix. In Congress, `H.R.` is written `H`. To test without an API key, run `LEGISCAN_FIXTURES=<dir> node tools/legiscan-watch.mjs`, where the directory holds saved API responses.
+
+LegiScan data is licensed CC BY 4.0.
+
 ## Sources
 
 Primary bill and statutory text via Congress.gov and state legislature records. Status verification and gap-filling via the Future of Privacy Forum 2026 Chatbot Legislation Tracker, MultiState, Orrick, Troutman Pepper, the Transparency Coalition legislative updates, FPF's analysis of Connecticut SB 5, Hunton and Bird & Bird on the CAC measures, EPIC on the Youth AI Privacy Act, LegiScan and the Florida Senate bill history. Codings are drawn from statutory and bill text where obtainable and from legislative trackers and law-firm analyses otherwise; the source link on each record points to the best available reference for that record.
